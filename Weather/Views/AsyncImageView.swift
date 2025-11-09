@@ -18,8 +18,6 @@ struct AsyncImageView: View {
             AsyncImage(url: url) { image in
                 image // この部分が取得した画像を表示するビュー
                     .resizable()    // リサイズ可能に
-                ProgressView()
-                    .scaledToFit()
                 
             } placeholder: { // 画像が無いときや読み込み中の表示
                 ProgressView() // 進捗のインジケータのビュー

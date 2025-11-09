@@ -28,7 +28,7 @@ struct DailyWeatherView: View {
                                 .padding()
                                 .scaledToFit()
                             //天気の説明(晴れ、曇り等)
-                            Text("forcastDay.day.condition.text")
+                            Text(forecastDay.day.condition.text)
                                 .font(.headline)
                             //最高気温℃/最低気温℃
                             HStack{
