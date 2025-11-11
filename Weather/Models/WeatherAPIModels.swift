@@ -13,7 +13,7 @@ struct UserLocation: Codable {
     let country: String
     let timezoneID: String
     let localTime: String
-    
+
     // キャメルケース⇔スネークケースの相互変換するための記述
     enum CodingKeys: String, CodingKey {
         case name
@@ -39,7 +39,23 @@ struct ForecastDay: Codable, Hashable {
     let date: String
     let day: DailyForecast
     let hour: [HourlyForecast]
-    
+    let astro: Astro
+}
+extension ForecastDay {
+    var displayDate: String {       // ← 呼び出し簡単に
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        guard let d = f.date(from: self.date) else { return "" }
+        f.dateFormat = "yyyy年MM月dd日"
+        return f.string(from: d)
+    }
+}
+struct Astro: Codable ,Hashable {
+    let moonPhase: String
+    enum CodingKeys: String, CodingKey {
+        case moonPhase = "moon_phase"
+    }
+}
     // 「2024-12-23」 → Date型に変換 → String「2024年12月23日」の形式に変換する関数
     func toDisplayDate(_ date: String) -> String {
         let formatter = DateFormatter()         // フォーマッター生成
@@ -49,90 +65,103 @@ struct ForecastDay: Codable, Hashable {
         return formatter.string(from: date) // Date型から指定した形式にしてString型に変換して返す
     }
     
-}
-
-// 日毎の予報
-struct DailyForecast: Codable, Hashable {
-    let maxTemp: Double
-    let minTemp: Double
-    let dailyChanceOfRain: Double
-    let condition: Condition
     
-    enum CodingKeys: String, CodingKey {
-        case maxTemp = "maxtemp_c"
-        case minTemp = "mintemp_c"
-        case dailyChanceOfRain = "daily_chance_of_rain"
-        case condition
-    }
-}
-
-// 時間毎の予報
-struct HourlyForecast: Codable, Hashable{
-    let time: String
-    let temperature: Double
-    let condition: Condition
-    let chanceOfRain: Double
-    
-    enum CodingKeys: String, CodingKey {
-        case time
-        case temperature = "temp_c"
-        case condition
-        case chanceOfRain = "chance_of_rain"
-    }
-    // 時間毎の予報を表示用の構造体の形に変換
-    func toDisplayFormat(hourlyForecast: HourlyForecast) -> HourlyDisplayForecast{
-        let dateAndTime: (String, String) = splitTime(timeString: hourlyForecast.time)
-        let displayWeather = HourlyDisplayForecast(
-            date: dateAndTime.0,
-            time: dateAndTime.1,
-            weatherIcon: hourlyForecast.condition.icon,
-            temperature: hourlyForecast.temperature,
-            chanceOfRain: hourlyForecast.chanceOfRain
-        )
-        return displayWeather
-    }
-    
-    
-    // timeに入っている「日時」の文字列→「日付」、「時間」に分割して(日付、時間)の文字列のタプルで返す。
-    func splitTime(timeString: String) -> (String, String)  {
+    // 日毎の予報
+    struct DailyForecast: Codable, Hashable {
+        let maxTemp: Double
+        let minTemp: Double
+        let dailyChanceOfRain: Double
+        let condition: Condition
         
-        var dateAndTimeString: (String, String) = ("----年--月--日", "--:--")
-        // 日付と時刻のフォーマットを指定
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "yyyy-MM-dd HH:mm"
-        
-        // 文字列をDate型に変換
-        if let date = dateFormatter.date(from: timeString) {
-            // Calendarを使って日付と時刻を抽出
-            let calendar = Calendar.current // ユーザーの現在の暦を取得
-            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-            
-            // 日付と時刻の文字列を作成
-            let dateString = "\(components.year!)年\(components.month!)月\(components.day!)日"
-            let timeString = "\(components.hour!)" // 何時だけを表示(例: 11)
-            
-            // print(dateString) // 出力形式: 2024年10月20日
-            // print(timeString) // 出力形式: 11
-            dateAndTimeString = (dateString, timeString)
-            return dateAndTimeString
-        } else {
-            print("日付の変換に失敗しました")
-            return dateAndTimeString
+        enum CodingKeys: String, CodingKey {
+            case maxTemp = "maxtemp_c"
+            case minTemp = "mintemp_c"
+            case dailyChanceOfRain = "daily_chance_of_rain"
+            case condition
         }
     }
+    
+    // 時間毎の予報
+    struct HourlyForecast: Codable, Hashable{
+        let time: String
+        let temperature: Double
+        let condition: Condition
+        let chanceOfRain: Double
+        
+        enum CodingKeys: String, CodingKey {
+            case time
+            case temperature = "temp_c"
+            case condition
+            case chanceOfRain = "chance_of_rain"
+        }
+        // 時間毎の予報を表示用の構造体の形に変換
+        func toDisplayFormat(hourlyForecast: HourlyForecast) -> HourlyDisplayForecast{
+            let dateAndTime: (String, String) = splitTime(timeString: hourlyForecast.time)
+            let displayWeather = HourlyDisplayForecast(
+                date: dateAndTime.0,
+                time: dateAndTime.1,
+                weatherIcon: hourlyForecast.condition.icon,
+                temperature: hourlyForecast.temperature,
+                chanceOfRain: hourlyForecast.chanceOfRain
+            )
+            return displayWeather
+        }
+        
+        
+        // timeに入っている「日時」の文字列→「日付」、「時間」に分割して(日付、時間)の文字列のタプルで返す。
+        func splitTime(timeString: String) -> (String, String)  {
+            
+            var dateAndTimeString: (String, String) = ("----年--月--日", "--:--")
+            // 日付と時刻のフォーマットを指定
+            let dateFormatter = DateFormatter()
+            dateFormatter.dateFormat = "yyyy-MM-dd HH:mm"
+            
+            // 文字列をDate型に変換
+            if let date = dateFormatter.date(from: timeString) {
+                // Calendarを使って日付と時刻を抽出
+                let calendar = Calendar.current // ユーザーの現在の暦を取得
+                let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                
+                // 日付と時刻の文字列を作成
+                let dateString = "\(components.year!)年\(components.month!)月\(components.day!)日"
+                let timeString = "\(components.hour!)" // 何時だけを表示(例: 11)
+                
+                // print(dateString) // 出力形式: 2024年10月20日
+                // print(timeString) // 出力形式: 11
+                dateAndTimeString = (dateString, timeString)
+                return dateAndTimeString
+            } else {
+                print("日付の変換に失敗しました")
+                return dateAndTimeString
+            }
+        }
+    }
+    
+    // 天気の説明とアイコン画像URL
+    struct Condition: Codable, Hashable {
+        let text: String
+        let icon: String
+    }
+    // 毎時予報の表示用の構造体
+    struct HourlyDisplayForecast: Identifiable {
+        var id = UUID()
+        let date: String
+        let time: String
+        let weatherIcon: String
+        let temperature: Double
+        let chanceOfRain: Double
+    }
+func moonPhaseAssetName(from phase: String) -> String {
+    switch phase.lowercased() {
+    case "new moon":         return "New Moon"
+    case "waxing crescent":  return "Waxing Crescent"
+    case "first quarter":    return "First Quarter"
+    case "waxing gibbous":   return "Waxing Gibbous"
+    case "full moon":        return "Full Moon"
+    case "waning gibbous":   return "Waning Gibbous"
+    case "third quarter", "last quarter": return "Last Quarter"
+    case "waning crescent":  return "Waning Crescent"
+    default:                 return "Full Moon"
+    }
     }
 
-// 天気の説明とアイコン画像URL
-struct Condition: Codable, Hashable {
-    let text: String
-    let icon: String
-}
-// 毎時予報の表示用の構造体
-struct HourlyDisplayForecast: Identifiable {
-    var id = UUID()
-    let date: String
-    let time: String
-    let weatherIcon: String
-    let temperature: Double
-    let chanceOfRain: Double
-}

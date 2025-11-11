@@ -17,11 +17,11 @@ struct DailyWeatherView: View {
                 
                 
                 HStack{
-                    ForEach (forecastsDay, id:\.self) {forecastDay in
+                    ForEach (forecastsDay, id:\.date) {forecastDay in
                         //1日分の天気予報のUI
                         VStack(spacing:5){//各部品の間隔を５に指定
                             //日付(年月日)
-                            Text(forecastDay.toDisplayDate(forecastDay.date))
+                            Text(forecastDay.displayDate)
                                 .font(.callout)
                             //天気アイコン画像
                            AsyncImageView(urlStr: "https:\(forecastDay.day.condition.icon)")
@@ -31,16 +31,16 @@ struct DailyWeatherView: View {
                             Text(forecastDay.day.condition.text)
                                 .font(.headline)
                             //最高気温℃/最低気温℃
-                            HStack{
+                            HStack(spacing:0){
                                 Text(forecastDay.day.maxTemp,format:.number)//
                                     .foregroundStyle(.red)
                                 Text("℃/")
-                                    .foregroundStyle(.red)
+                                    .foregroundStyle(.secondary)
                                 
                                 Text(forecastDay.day.minTemp,format:.number)//
                                     .foregroundStyle(.blue)
                                 Text("℃/")
-                                    .foregroundStyle(.blue)
+                                    .foregroundStyle(.secondary)
                             }
                             //降水確率:〇〇％
                             HStack{
@@ -49,6 +49,12 @@ struct DailyWeatherView: View {
                                 Text("%")
                             }
                             .font(.subheadline)
+                            VStack(spacing:0){
+                                Image(moonPhaseAssetName(from: forecastDay.astro.moonPhase))
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 28, height: 28)
+                            }
                         }
                         .padding()
                         .frame(width:ScreenInfo.width/2

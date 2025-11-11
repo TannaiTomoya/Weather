@@ -11,7 +11,7 @@ import Combine
 
 class LocationManager: NSObject, ObservableObject {
     @Published var location: CLLocation? //位置情報
-    @Published var address: String = "" //
+    @Published var address: String = "" //住所
     private let locationManager = CLLocationManager() // ロケーションマネージャーをインスタンス化
     
     // 初期化時の設定
@@ -30,11 +30,14 @@ class LocationManager: NSObject, ObservableObject {
         
     }
 }
+//ロケーションマネージャーのデリゲート
 extension LocationManager: CLLocationManagerDelegate {
+   
     // 位置情報が更新されたときに実行される関数
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else {return}
         self.location = location
+        getAddressFromLocation(location: location)
     }
     
     // 位置情報の取得に失敗したとき
