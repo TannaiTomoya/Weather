@@ -6,9 +6,12 @@
 //
 
 import SwiftUI
+import CoreLocation
 
 struct DailyWeatherView: View {
     @ObservedObject var weatherVM: WeatherViewModel
+    @ObservedObject var locationManager: LocationManager
+    @State var weatherLocation:MyLocation? = nil
     
     var body: some View {
         ScrollView(.horizontal){
@@ -24,7 +27,7 @@ struct DailyWeatherView: View {
                             Text(forecastDay.displayDate)
                                 .font(.callout)
                             //天気アイコン画像
-                           AsyncImageView(urlStr: "https:\(forecastDay.day.condition.icon)")
+                            AsyncImageView(urlStr: "https:\(forecastDay.day.condition.icon)")
                                 .padding()
                                 .scaledToFit()
                             //天気の説明(晴れ、曇り等)
@@ -100,19 +103,35 @@ struct DailyWeatherView: View {
                         .clipShape(.rect(cornerRadius:10))
                     }
                 }
+                .onAppear{
+                    //マーカー(weatherLocation)があるときはマーカーの位置の天気を取得
+                    if let wl = weatherLocation {
+                        weatherVM.request3DaysForecast(lat: wl.coordinate.latitude, lon: wl.coordinate.longitude)
+                        print("Weather Location:", wl.name)
+                        // ないときはユーザーの現在地の天気を取得
+                    } else if let location = locationManager.location {
+                        weatherVM.request3DaysForecast(
+                            lat: location.coordinate.latitude,
+                            lon: location.coordinate.longitude)
+                        print("Location:", location)
+                    }
+                }
             }
         }
-    }
-}
+                }
+            }
 
 
 #Preview {
-    @Previewable @StateObject var weatherVM = WeatherViewModel()
+    @Previewable @StateObject var weatherVM: WeatherViewModel  = WeatherViewModel()
+    @Previewable @StateObject var locationManager: LocationManager = LocationManager()
+    
     // 八幡平市大更の緯度・経度
     let lat: Double = 39.91167
     let lon: Double = 141.093459
     
-    DailyWeatherView(weatherVM: weatherVM)
+    DailyWeatherView(weatherVM: weatherVM,locationManager:locationManager,
+    weatherLocation: nil)
         .onAppear {
             weatherVM.request3DaysForecast(lat: lat, lon: lon)
         }

@@ -21,13 +21,22 @@ struct ContentView: View {
             ScrollView{
                 
                 VStack(spacing: 20) {
-                    DailyWeatherView(weatherVM: weatherVM)
+                    DailyWeatherView(weatherVM: weatherVM,locationManager: locationManager)
                     HourlyWeatherView(weatherVM: weatherVM)
                 }
                 .padding()
                 
             }
             .navigationBarTitle("現在地:\(locationManager.address)" )         .navigationBarTitleDisplayMode(.inline)//タイトルの表示方法の指定
+            .toolbar{
+                ToolbarItem(placement:.topBarTrailing){
+                    NavigationLink{
+                        MyLocationView(locationManager: locationManager)
+                    }label: {
+                        Image(systemName: "map")
+                    }
+                }
+            }
         }
         .padding()
         .onAppear{
